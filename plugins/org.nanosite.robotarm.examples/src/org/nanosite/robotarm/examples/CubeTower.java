@@ -6,8 +6,21 @@ public class CubeTower {
 
 	private IRobotArmPosControl robot = null;
 
+	/** Scale factor for settle pauses after movements (1.0 = original timing). */
+	private final double settleFactor;
+
 	public CubeTower (IRobotArmPosControl robot) {
+		this(robot, 1.0);
+	}
+
+	public CubeTower (IRobotArmPosControl robot, double settleFactor) {
 		this.robot = robot;
+		this.settleFactor = settleFactor;
+	}
+
+	/** Pause to let the arm settle after a movement, scaled by settleFactor. */
+	private void settle(int millisec) {
+		robot.delay((int)Math.round(millisec * settleFactor));
 	}
 
 	public void run() {
@@ -62,11 +75,16 @@ public class CubeTower {
 	}
 
 
-	// x, y, z, rot, aa, corr_x
-	final int[] left =		{ 132, 94, 10,	-28, 90,	3 };
-	final int[] middle =	{ 142, 0, 12,		0, 90,		0 };
-	final int[] right =		{ 140, -90, 8,	28, 90,		2 };
-	
+	// x, y, z, rot, aa
+	final int[] left =		{ 132, 94, 10,	-28, 90 };
+	final int[] middle =	{ 142, 0, 12,		0, 90 };
+	final int[] right =		{ 130, -83, 8,	28, 90 };
+
+	// per-height corrections {dx, dy} for h=1..3
+	final int[][] leftCorr =	{ {0, 0}, {2, 0}, {4, 0} };
+	final int[][] middleCorr =	{ {0, 0}, {0, 0}, {0, 0} };
+	final int[][] rightCorr =	{ {0, 0}, {5, -2}, {6, 0} };
+
 	final int zHigh = 50;
 
 	final int grabOpen = 28;
@@ -75,18 +93,20 @@ public class CubeTower {
 	final int dCube = 23;
 	
 	private boolean fetch(int[] pos, int h, boolean fetch) {
-		int x = pos[0] + (h-1)*pos[5];
+		int[] corr = (pos == left ? leftCorr : pos == right ? rightCorr : middleCorr)[h-1];
+		int x = pos[0] + corr[0];
+		int y = pos[1] + corr[1];
 		int z = pos[2] + (h-1)*dCube;
 		if (!fetch) z = z + 3;
-		
-		if (! robot.move(x, pos[1], z+zHigh, pos[4], pos[3], 1000)) return false;
-		robot.delay(1000);
-		
+
+		if (! robot.move(x, y, z+zHigh, pos[4], pos[3], 1000)) return false;
+		settle(1000);
+
 		if (fetch)
 			robot.grab(grabOpen);
 
-		if (! robot.move(x, pos[1], z, pos[4], pos[3], 500)) return false;
-		robot.delay(1000);
+		if (! robot.move(x, y, z, pos[4], pos[3], 500)) return false;
+		settle(1000);
 		
 		System.out.println("*** at h=" + h + "\n");
 		
@@ -94,10 +114,10 @@ public class CubeTower {
 			robot.grab(grabClosed);
 		else
 			robot.grab(grabOpen);
-		robot.delay(500);
+		settle(500);
 
-		if (! robot.move(x, pos[1], z+zHigh, pos[4], pos[3], 1000)) return false;
-		robot.delay(2000);
+		if (! robot.move(x, y, z+zHigh, pos[4], pos[3], 1000)) return false;
+		settle(2000);
 
 		return true;
 	}

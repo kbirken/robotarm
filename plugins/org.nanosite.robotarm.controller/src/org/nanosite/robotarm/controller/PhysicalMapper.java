@@ -36,18 +36,24 @@ public class PhysicalMapper {
 		double r = -rot;
 
 		List<Integer> result = new ArrayList<Integer>();
-		result.add(map(a, 0, cal.getCh0()));
-		result.add(map(b, 1, cal.getCh1()));
-		result.add(map(c, 2, cal.getCh2()));
-		result.add(map(d, 3, cal.getCh3()));
-		result.add(map(r, 5, cal.getCh5()));
+		result.add(map(a, cal.getCh0()));
+		result.add(map(b, cal.getCh1()));
+		result.add(map(c, cal.getCh2()));
+		result.add(map(d, cal.getCh3()));
+		result.add(map(r, cal.getCh5()));
+
+		// reject movement if any channel is out of its range
+		ICalibration.Channel[] chs = { cal.getCh0(), cal.getCh1(), cal.getCh2(), cal.getCh3(), cal.getCh5() };
+		int[] ids = { 0, 1, 2, 3, 5 };
+		for (int i = 0; i < chs.length; i++) {
+			if (! checkRange(ids[i], chs[i].min, chs[i].max, result.get(i)))
+				return null;
+		}
 		return result;
 	}
 
-	private int map(double value, int channelId, ICalibration.Channel ch) {
-		int result = (int)round(ch.offset - value * ch.factor);
-		checkRange(channelId, ch.min, ch.max, result);
-		return result;
+	private int map(double value, ICalibration.Channel ch) {
+		return (int)round(ch.offset - value * ch.factor);
 	}
 
 	public Integer grab(int openMM) {
@@ -56,21 +62,24 @@ public class PhysicalMapper {
 		int ch = GeometryAL5D.gripOpen +
 				(int)round(fClosed * (GeometryAL5D.gripClosed-GeometryAL5D.gripOpen));
 
-		checkRange(4, GeometryAL5D.gripOpen, GeometryAL5D.gripClosed, ch);
+		// gripper: clamp to valid range
+		if (! checkRange(4, GeometryAL5D.gripOpen, GeometryAL5D.gripClosed, ch))
+			ch = Math.max(GeometryAL5D.gripOpen, Math.min(GeometryAL5D.gripClosed, ch));
 
 		return ch;
 	}
 
 	
-	private static void checkRange(int id, int min, int max, int val) {
+	private static boolean checkRange(int id, int min, int max, int val) {
 		if (val < min) {
-			System.err.println("WARNING: channel " + id + " underrun (is " + val + ").");
-			val = min;
+			System.err.println("WARNING: channel " + id + " underrun (is " + val + ", min " + min + ").");
+			return false;
 		}
 		if (val > max) {
-			System.err.println("WARNING: channel " + id + " overrun (is " + val + ").");
-			val = max;
+			System.err.println("WARNING: channel " + id + " overrun (is " + val + ", max " + max + ").");
+			return false;
 		}
+		return true;
 	}
 
 }

@@ -41,6 +41,11 @@ public class RobotArmPhysical implements IRobotArmDirectControl {
 
 
 	@Override
+	public boolean isReachable(double base, double humerus, double ulna, double hand, double rot) {
+		return mapper.move(base, humerus, ulna, hand, rot) != null;
+	}
+
+	@Override
 	public boolean grab(int openMM) {
 		int ch = mapper.grab(openMM);
 		return ssc32.grab(ch);

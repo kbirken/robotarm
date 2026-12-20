@@ -1,8 +1,10 @@
 package org.nanosite.robotarm.examples;
 
+import org.nanosite.robotarm.common.DirectMotion;
+import org.nanosite.robotarm.common.IMotionStrategy;
 import org.nanosite.robotarm.common.IRobotArmDirectControl;
-import org.nanosite.robotarm.common.IRobotArmPosControl;
 import org.nanosite.robotarm.common.InverseKinematicsControl;
+import org.nanosite.robotarm.common.SmoothArcMotion;
 import org.nanosite.robotarm.controller.ISSC32;
 import org.nanosite.robotarm.controller.ISerialConnection;
 import org.nanosite.robotarm.controller.RobotArmPhysical;
@@ -46,7 +48,13 @@ public class RobotArmApplication {
 		
 		// create inverse-kinematics controller
 //		IRobotArmPosControl robot = new InverseKinematicsControl(dispatcher, verbose);
-		IRobotArmPosControl robot = new InverseKinematicsControl(robotPhys, verbose);
+		InverseKinematicsControl robot = new InverseKinematicsControl(robotPhys, verbose);
+
+		// motion strategy: first argument "direct" (original behavior) or "smooth" (default)
+		String motion = args.length > 0 ? args[0] : "smooth";
+		IMotionStrategy strategy = motion.equals("direct") ? new DirectMotion() : new SmoothArcMotion();
+		System.out.println("Motion strategy: " + strategy.getClass().getSimpleName());
+		robot.setMotionStrategy(strategy);
 		
 		// calibration procedure (set 0 for whole procedure or a number 1..6 for a single step)
 //		calibrate(3, robotPhys);
@@ -57,7 +65,8 @@ public class RobotArmApplication {
 //		DominoTurm ctrl = new DominoTurm(robot);
 //		SelfProgrammer ctrl = new SelfProgrammer(robot);
 //		ShowcaseGENIVI ctrl = new ShowcaseGENIVI(robot);
-		CubeTower ctrl = new CubeTower(robot);
+		// smooth motion needs hardly any settle time after movements
+		CubeTower ctrl = new CubeTower(robot, strategy instanceof DirectMotion ? 1.0 : 0.2);
 //		PlaymobilStopMotion ctrl = new PlaymobilStopMotion(robot);
 		ctrl.run();
 
