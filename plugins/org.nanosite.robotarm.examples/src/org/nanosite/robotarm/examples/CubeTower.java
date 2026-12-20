@@ -83,7 +83,7 @@ public class CubeTower {
 	// per-height corrections {dx, dy} for h=1..3
 	final int[][] leftCorr =	{ {0, 0}, {2, 0}, {4, 0} };
 	final int[][] middleCorr =	{ {0, 0}, {0, 0}, {0, 0} };
-	final int[][] rightCorr =	{ {0, 0}, {5, -2}, {6, 0} };
+	final int[][] rightCorr =	{ {0, 0}, {3, 0}, {6, 0} };
 
 	final int zHigh = 50;
 
