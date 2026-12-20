@@ -18,5 +18,5 @@ find plugins/org.nanosite.robotarm.common/src \
      -name '*.java' -not -path '*/test/*' > build/sources.txt
 javac -nowarn -d "$OUT" -cp "$CP" @build/sources.txt
 # --add-opens: Java3D/JOGL access AWT internals on macOS
-java --add-opens java.desktop/sun.awt=ALL-UNNAMED --add-opens java.desktop/sun.lwawt=ALL-UNNAMED \
+java $JAVA_OPTS --add-opens java.desktop/sun.awt=ALL-UNNAMED --add-opens java.desktop/sun.lwawt=ALL-UNNAMED \
      --add-opens java.desktop/sun.lwawt.macosx=ALL-UNNAMED -cp "$OUT:$CP" "$MAIN" "$@"

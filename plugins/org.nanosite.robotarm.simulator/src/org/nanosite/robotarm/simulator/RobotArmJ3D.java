@@ -31,6 +31,7 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 	private static Color3f red = new Color3f(0.7f, .15f, .15f);
 	private static Color3f blue = new Color3f(0.15f, .15f, .7f);
 	private static Color3f green = new Color3f(0.15f, .7f, .15f);
+	private static Color3f darkGray = new Color3f(0.18f, 0.18f, 0.2f);
 
 	// the transform groups for doing the arm movements
 	private TransformGroup rotateBase = null;
@@ -71,6 +72,15 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 	private int i;
 	private int n;
 
+	// gripper: finger transforms and opening (mm), animated by the simulation timer
+	private static final int GRAB_TIME = 250;
+	private static final float FINGER_HALF_WIDTH = 2.5f;
+	private TransformGroup fingerLeft = null;
+	private TransformGroup fingerRight = null;
+	private double gripOpen = 20.0;
+	private double gripStart, gripTarget;
+	private int gi = 0, gn = 0;
+
 	/** If false, move() and delay() return immediately (when running in parallel to the real arm). */
 	private final boolean blocking;
 
@@ -110,6 +120,10 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 						state = STATE.IDLE;
 					break;
 				}
+				if (gi < gn) {
+					gi = Math.min(gi + DT, gn);
+					setGripOpen(gripStart + (gripTarget - gripStart) * gi / (double)gn);
+				}
 			}
 		};
 		timer.schedule(task, DT, DT); 
@@ -128,7 +142,8 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 		targetAngleHumerus= -humerus;
 		targetAngleUlna= 90.0 - ulna;
 		targetAngleHand = -hand;// + 90.0;
-		targetAngleWrist = rot;
+		// same direction as the real wrist (see PhysicalMapper): rot is moving anti-clockwise
+		targetAngleWrist = -rot;
 		
 		i = 0;
 		n = t;
@@ -140,8 +155,29 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 
 	@Override
 	public boolean grab(int openMM) {
-		// TODO
+		gripStart = gripOpen;
+		gripTarget = Math.max(0, Math.min(GeometryAL5D.gripOpenMM, openMM));
+		gi = 0;
+		gn = GRAB_TIME;
+		delay(GRAB_TIME);
 		return true;
+	}
+
+	private void setGripOpen(double openMM) {
+		gripOpen = openMM;
+		if (fingerLeft == null)
+			return;
+		float dz = (float)openMM / 2 + FINGER_HALF_WIDTH;
+		setFingerPos(fingerLeft, -dz);
+		setFingerPos(fingerRight, dz);
+	}
+
+	private static void setFingerPos(TransformGroup tg, float z) {
+		Transform3D t = new Transform3D();
+		// fingers reach from the palm to slightly beyond the gripper center (y=0);
+		// the jaws open sideways, perpendicular to the plane of the arm (z axis)
+		t.setTranslation(new Vector3f(0.0f, -10.0f, z));
+		tg.setTransform(t);
 	}
 
 	@Override
@@ -221,10 +257,11 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 		TransformGroup tgAll = new TransformGroup();
 		
 		TransformGroup tgGripper = new TransformGroup();
-		tgGripper.addChild(createGripper(777, blue));
+		tgGripper.addChild(createGripper(blue));
 
 		TransformGroup tgHand = new TransformGroup();
-		tgHand.addChild(createAxis(GeometryAL5D.HAND_LENGTH, red));
+		// the hand ends at the palm (HAND_LENGTH is measured to the gripper center)
+		tgHand.addChild(createAxis(GeometryAL5D.HAND_LENGTH - 29.0f, red));
 
 		rotateWrist = attachSegment(tgHand, GeometryAL5D.HAND_LENGTH, tgGripper, angleWrist, 2);
 
@@ -327,18 +364,38 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 		return tg;
 	}
 	
-	private Node createGripper(float length, Color3f color) {
+	/**
+	 * Gripper: a palm plate behind the gripper center and two parallel fingers.
+	 * The local y axis points along the hand, y=0 is the gripper center.
+	 */
+	private Node createGripper(Color3f color) {
 		TransformGroup tg = new TransformGroup();
 
 		Appearance ap = new Appearance();
 		ap.setMaterial(new Material(color, black, color, black, 1.0f));
-		   
-		tg.addChild(new Box(10.0f, 1.0f, 20.0f, ap));
 
-//		Transform3D t = new Transform3D();
-//		t.setTranslation(new Vector3f(0.0f, length/2, 0.0f));
-//		tg.setTransform(t);
+		// palm
+		TransformGroup palm = new TransformGroup();
+		Transform3D t = new Transform3D();
+		t.setTranslation(new Vector3f(0.0f, -27.0f, 0.0f));
+		palm.setTransform(t);
+		palm.addChild(new Box(8.0f, 2.0f, GeometryAL5D.gripOpenMM / 2 + 2 * FINGER_HALF_WIDTH, ap));
+		tg.addChild(palm);
 
+		// fingers (30 mm long, from y=-25 to y=+5)
+		fingerLeft = createFinger(ap);
+		fingerRight = createFinger(ap);
+		tg.addChild(fingerLeft);
+		tg.addChild(fingerRight);
+		setGripOpen(gripOpen);
+
+		return tg;
+	}
+
+	private static TransformGroup createFinger(Appearance ap) {
+		TransformGroup tg = new TransformGroup();
+		tg.setCapability(TransformGroup.ALLOW_TRANSFORM_WRITE);
+		tg.addChild(new Box(8.0f, 15.0f, FINGER_HALF_WIDTH, ap));
 		return tg;
 	}
 
@@ -346,7 +403,7 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 		TransformGroup tg = new TransformGroup();
 
 		Appearance ap1 = new Appearance();
-		ap1.setMaterial(new Material(blue, black, blue, black, 1.0f));
+		ap1.setMaterial(new Material(darkGray, black, darkGray, black, 1.0f));
 		tg.addChild(new Cylinder(width/2, height, ap1));
 
 		Transform3D t = new Transform3D();
