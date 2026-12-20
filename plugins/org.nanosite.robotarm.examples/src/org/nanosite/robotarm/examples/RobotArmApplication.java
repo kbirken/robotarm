@@ -1,5 +1,6 @@
 package org.nanosite.robotarm.examples;
 
+import org.nanosite.robotarm.common.DirectControlDispatcher;
 import org.nanosite.robotarm.common.DirectMotion;
 import org.nanosite.robotarm.common.IMotionStrategy;
 import org.nanosite.robotarm.common.IRobotArmDirectControl;
@@ -11,6 +12,7 @@ import org.nanosite.robotarm.controller.RobotArmPhysical;
 import org.nanosite.robotarm.controller.SSC32;
 import org.nanosite.robotarm.controller.SSC32Simu;
 import org.nanosite.robotarm.controller.SerialConnection;
+import org.nanosite.robotarm.simulator.RobotArmSimulator;
 
 
 public class RobotArmApplication {
@@ -26,34 +28,32 @@ public class RobotArmApplication {
 
 		boolean verbose = true;
 		
-		boolean simulateOnly = false;
+		// arguments: "direct" or "smooth" (motion strategy, default smooth),
+		//            "simu" (simulation only) or "both" (real arm and simulation)
+		java.util.List<String> opts = java.util.Arrays.asList(args);
+		boolean useSimu = opts.contains("simu") || opts.contains("both");
+		boolean useArm = ! opts.contains("simu");
 
-//		DirectControlDispatcher dispatcher = new DirectControlDispatcher();
-//		RobotArmSimulator simulator = new RobotArmSimulator();
-//		dispatcher.addClient(simulator.init());
-//		if (! simulateOnly) {
-			ISerialConnection serial = new SerialConnection("/dev/tty.usbserial-FTF7AJ8S");
+		DirectControlDispatcher dispatcher = new DirectControlDispatcher();
+		if (useSimu) {
+			// with the real arm, the simulation must not block: the arm provides the timing
+			dispatcher.addClient(new RobotArmSimulator().init(! useArm));
+		}
+		if (useArm) {
+			ISerialConnection serial = new SerialConnection("/dev/cu.usbserial-FTF7AJ8S");
 			if (! serial.open()) {
 				System.err.println("ERROR: serial connection could not be opened, aborting!");
 				return;
 			}
-			IRobotArmDirectControl robotPhys = createRobotArmPhysical(serial, verbose);
-			if (robotPhys==null) {
-				System.err.println("RobotArm couldn't be initialized, aborting.");
-				return;
-			}
-//			dispatcher.addClient(robotPhys);
-//		}
+			dispatcher.addClient(createRobotArmPhysical(serial, verbose));
+		}
 
-		
 		// create inverse-kinematics controller
-//		IRobotArmPosControl robot = new InverseKinematicsControl(dispatcher, verbose);
-		InverseKinematicsControl robot = new InverseKinematicsControl(robotPhys, verbose);
+		InverseKinematicsControl robot = new InverseKinematicsControl(dispatcher, verbose);
 
-		// motion strategy: first argument "direct" (original behavior) or "smooth" (default)
-		String motion = args.length > 0 ? args[0] : "smooth";
-		IMotionStrategy strategy = motion.equals("direct") ? new DirectMotion() : new SmoothArcMotion(20, 0.3);
-		System.out.println("Motion strategy: " + strategy.getClass().getSimpleName());
+		IMotionStrategy strategy = opts.contains("direct") ? new DirectMotion() : new SmoothArcMotion(20, 0.3);
+		System.out.println("Motion strategy: " + strategy.getClass().getSimpleName()
+				+ ", target: " + (useArm ? "arm" : "") + (useArm && useSimu ? " + " : "") + (useSimu ? "simulation" : ""));
 		robot.setMotionStrategy(strategy);
 		
 		// calibration procedure (set 0 for whole procedure or a number 1..6 for a single step)
@@ -72,6 +72,8 @@ public class RobotArmApplication {
 		robot.shutdown();
 
 		System.out.println("RobotArmController finished.");
+		if (useSimu)
+			System.out.println("Close the simulator window to exit.");
 	}
 
 	/**

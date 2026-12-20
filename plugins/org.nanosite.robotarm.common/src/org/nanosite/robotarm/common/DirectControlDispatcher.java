@@ -53,6 +53,15 @@ public class DirectControlDispatcher implements IRobotArmDirectControl {
 	}
 
 	@Override
+	public boolean isReachable(double base, double humerus, double ulna, double hand, double rot) {
+		for(IRobotArmDirectControl c : clients) {
+			if (! c.isReachable(base, humerus, ulna, hand, rot))
+				return false;
+		}
+		return true;
+	}
+
+	@Override
 	public boolean move(double base, double humerus, double ulna,
 			double gripper, double rot, int t)
 	{

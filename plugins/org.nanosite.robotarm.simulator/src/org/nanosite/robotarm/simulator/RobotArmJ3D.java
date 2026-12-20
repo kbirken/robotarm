@@ -3,24 +3,24 @@ package org.nanosite.robotarm.simulator;
 import java.util.Timer;
 import java.util.TimerTask;
 
-import javax.media.j3d.AmbientLight;
-import javax.media.j3d.Appearance;
-import javax.media.j3d.BoundingSphere;
-import javax.media.j3d.BranchGroup;
-import javax.media.j3d.DirectionalLight;
-import javax.media.j3d.Material;
-import javax.media.j3d.Node;
-import javax.media.j3d.Transform3D;
-import javax.media.j3d.TransformGroup;
-import javax.vecmath.Color3f;
-import javax.vecmath.Point3d;
-import javax.vecmath.Vector3f;
+import org.jogamp.java3d.AmbientLight;
+import org.jogamp.java3d.Appearance;
+import org.jogamp.java3d.BoundingSphere;
+import org.jogamp.java3d.BranchGroup;
+import org.jogamp.java3d.DirectionalLight;
+import org.jogamp.java3d.Material;
+import org.jogamp.java3d.Node;
+import org.jogamp.java3d.Transform3D;
+import org.jogamp.java3d.TransformGroup;
+import org.jogamp.vecmath.Color3f;
+import org.jogamp.vecmath.Point3d;
+import org.jogamp.vecmath.Vector3f;
 
 import org.nanosite.robotarm.common.GeometryAL5D;
 import org.nanosite.robotarm.common.IRobotArmDirectControl;
 
-import com.sun.j3d.utils.geometry.Cylinder;
-import com.sun.j3d.utils.geometry.Box;
+import org.jogamp.java3d.utils.geometry.Cylinder;
+import org.jogamp.java3d.utils.geometry.Box;
 
 
 public class RobotArmJ3D implements IRobotArmDirectControl {
@@ -47,7 +47,7 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 	private double angleWrist;
 	
 	// the simulation time step duration (in milliseconds)
-	private static final int DT = 50;
+	private static final int DT = 20;
 
 	private Timer timer = new Timer();
 	private TimerTask task;
@@ -71,7 +71,15 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 	private int i;
 	private int n;
 
+	/** If false, move() and delay() return immediately (when running in parallel to the real arm). */
+	private final boolean blocking;
+
 	public RobotArmJ3D() {
+		this(true);
+	}
+
+	public RobotArmJ3D(boolean blocking) {
+		this.blocking = blocking;
 		this.angleBase = 0.0f;
 		this.angleHumerus = 0.0f;
 		this.angleUlna = 90.0f;
@@ -109,7 +117,6 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 
 	@Override
 	public boolean move(double base, double humerus, double ulna, double hand, double rot, int t) {
-		System.out.println("RobotArmJ3D.move(" + base + ", " + humerus + ", " + ulna + ", " + hand + ")");
 		startAngleBase = angleBase;
 		startAngleHumerus= angleHumerus;
 		startAngleUlna= angleUlna;
@@ -127,12 +134,7 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 		n = t;
 		state = STATE.MOVING;
 
-		try {
-			Thread.sleep(t);
-		} catch (InterruptedException e) {
-			e.printStackTrace();
-		}
-
+		delay(t);
 		return true;
 	}
 
@@ -144,6 +146,8 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 
 	@Override
 	public void delay(int millisec) {
+		if (!blocking)
+			return;
 		try {
 			Thread.sleep(millisec);
 		} catch (InterruptedException e) {

@@ -4,17 +4,17 @@ import java.awt.GraphicsConfiguration;
 import java.util.Timer;
 import java.util.TimerTask;
 
-import javax.media.j3d.BranchGroup;
-import javax.media.j3d.Canvas3D;
-import javax.media.j3d.Transform3D;
-import javax.media.j3d.TransformGroup;
+import org.jogamp.java3d.BranchGroup;
+import org.jogamp.java3d.Canvas3D;
+import org.jogamp.java3d.Transform3D;
+import org.jogamp.java3d.TransformGroup;
 import javax.swing.JFrame;
-import javax.vecmath.Point3d;
-import javax.vecmath.Vector3d;
+import org.jogamp.vecmath.Point3d;
+import org.jogamp.vecmath.Vector3d;
 
-import com.sun.j3d.utils.universe.SimpleUniverse;
-import com.sun.j3d.utils.universe.Viewer;
-import com.sun.j3d.utils.universe.ViewingPlatform;
+import org.jogamp.java3d.utils.universe.SimpleUniverse;
+import org.jogamp.java3d.utils.universe.Viewer;
+import org.jogamp.java3d.utils.universe.ViewingPlatform;
 
 
 public class RobotArmSimulator extends JFrame {
@@ -29,6 +29,13 @@ public class RobotArmSimulator extends JFrame {
 	}
 	
 	public RobotArmJ3D init() {
+		return init(true);
+	}
+
+	/**
+	 * @param blocking false if the simulation runs in parallel to the real arm (which provides the timing)
+	 */
+	public RobotArmJ3D init(boolean blocking) {
 		setDefaultCloseOperation(EXIT_ON_CLOSE);
 //		setFocusableWindowState(true);
 //		setFocusable(true);
@@ -54,7 +61,7 @@ public class RobotArmSimulator extends JFrame {
 
 //		universe.getViewingPlatform().setNominalViewingTransform();
 
-	    final RobotArmJ3D robotarm = new RobotArmJ3D();
+	    final RobotArmJ3D robotarm = new RobotArmJ3D(blocking);
 	    BranchGroup scene = robotarm.createSceneGraph();
 		universe.addBranchGraph(scene);
 
