@@ -52,6 +52,32 @@ public class PhysicalMapper {
 		return result;
 	}
 
+	/**
+	 * Inverse of {@link #move}: compute joint angles from channel values.
+	 *
+	 * @param ch channel values 0..5 (channel 4, the gripper, is ignored)
+	 * @return angles base, humerus, ulna, hand, rot (degrees)
+	 */
+	public double[] toAngles(int[] ch) {
+		return new double[] {
+			unmap(ch[0], cal.getCh0()),
+			-unmap(ch[1], cal.getCh1()),
+			unmap(ch[2], cal.getCh2()),
+			-unmap(ch[3], cal.getCh3()),
+			-unmap(ch[5], cal.getCh5())
+		};
+	}
+
+	/** Inverse of {@link #grab}: gripper opening (mm) for a channel value. */
+	public static int toGripOpenMM(int ch) {
+		double fClosed = (ch - GeometryAL5D.gripOpen) / (double)(GeometryAL5D.gripClosed - GeometryAL5D.gripOpen);
+		return (int)round((1.0 - fClosed) * GeometryAL5D.gripOpenMM);
+	}
+
+	private static double unmap(int value, ICalibration.Channel ch) {
+		return (ch.offset - value) / ch.factor;
+	}
+
 	private int map(double value, ICalibration.Channel ch) {
 		return (int)round(ch.offset - value * ch.factor);
 	}

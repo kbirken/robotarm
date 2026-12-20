@@ -81,6 +81,10 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 	private double gripStart, gripTarget;
 	private int gi = 0, gn = 0;
 
+	// parking poses of the real arm (angles base, humerus, ulna, hand, rot), null if unknown
+	private double[] preParking = null, parking = null;
+	private int parkingGripMM = 20;
+
 	// cubes which can be grabbed by the gripper
 	private final SimCubes cubes = new SimCubes();
 
@@ -244,10 +248,34 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 		}
 	}
 
+	/**
+	 * Set the parking poses of the real arm (angles base, humerus, ulna, hand, rot) and
+	 * put the simulated arm into the parking pose immediately.
+	 */
+	public void setParkingPoses(double[] preParking, double[] parking, int gripMM) {
+		this.preParking = preParking;
+		this.parking = parking;
+		this.parkingGripMM = gripMM;
+		// same conversion as in move()
+		setAngleBase(parking[0]);
+		setAngleHumerus(-parking[1]);
+		setAngleUlna(90.0 - parking[2]);
+		setAngleHand(-parking[3]);
+		setAngleWrist(-parking[4]);
+		setGripOpen(gripMM);
+	}
+
 	@Override
 	public boolean reset() {
-		delay(2000);
-		return move(0.0, 0.0, 0.0, -45.0, 0.0, 500);
+		if (parking == null) {
+			delay(2000);
+			return move(0.0, 0.0, 0.0, -45.0, 0.0, 500);
+		}
+		// same sequence and timing as SSC32.reset()
+		delay(500);
+		move(preParking[0], preParking[1], preParking[2], preParking[3], preParking[4], 500);
+		grab(parkingGripMM);
+		return move(parking[0], parking[1], parking[2], parking[3], parking[4], 1000);
 	}
 
 	@Override

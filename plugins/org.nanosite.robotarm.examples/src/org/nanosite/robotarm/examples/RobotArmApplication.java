@@ -8,7 +8,9 @@ import org.nanosite.robotarm.common.InverseKinematicsControl;
 import org.nanosite.robotarm.common.SmoothArcMotion;
 import org.nanosite.robotarm.controller.ISSC32;
 import org.nanosite.robotarm.controller.ISerialConnection;
+import org.nanosite.robotarm.controller.PhysicalMapper;
 import org.nanosite.robotarm.controller.RobotArmPhysical;
+import org.nanosite.robotarm.controller.SSC32Protocol;
 import org.nanosite.robotarm.controller.SSC32;
 import org.nanosite.robotarm.controller.SSC32Simu;
 import org.nanosite.robotarm.controller.SerialConnection;
@@ -40,6 +42,10 @@ public class RobotArmApplication {
 		if (useSimu) {
 			// with the real arm, the simulation must not block: the arm provides the timing
 			RobotArmJ3D simArm = new RobotArmSimulator().init(! useArm);
+			// the real arm parks with fixed channel values: convert them into joint angles
+			PhysicalMapper mapper = new PhysicalMapper(new Calibration());
+			simArm.setParkingPoses(mapper.toAngles(SSC32Protocol.PRE_PARKING), mapper.toAngles(SSC32Protocol.PARKING),
+					PhysicalMapper.toGripOpenMM(SSC32Protocol.PRE_PARKING[4]));
 			// initial tower of the CubeTower demo: three cubes at the left position
 			for (int h = 0; h < 3; h++)
 				simArm.addCube(132, 94, SimCubes.SIZE / 2 + h * SimCubes.SIZE);

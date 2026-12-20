@@ -5,6 +5,12 @@ package org.nanosite.robotarm.controller;
  */
 public class SSC32Protocol {
 
+	/** Channel values 0..5 of the pre-parking position. */
+	public static final int[] PRE_PARKING = { 1500, 2000, 2000, 700, 1000, 1475 };
+
+	/** Channel values 0..5 of the parking position (channels 4 and 5 unchanged from pre-parking). */
+	public static final int[] PARKING = { 1500, 2020, 2020, 750, 1000, 1475 };
+
 	/**
 	 * Build SSC32 command which moves the robot arm to a pre-parking position.
 	 * 
@@ -12,7 +18,8 @@ public class SSC32Protocol {
 	 * @return the SSC32 command
 	 */
 	public static String buildPreParkingCommand(int t) {
-		return "#0P1500#1P2000#2P2000#3P700#4P1000#5P1475T" + t;
+		int[] p = PRE_PARKING;
+		return "#0P" + p[0] + "#1P" + p[1] + "#2P" + p[2] + "#3P" + p[3] + "#4P" + p[4] + "#5P" + p[5] + "T" + t;
 	}
 
 	/**
@@ -22,7 +29,8 @@ public class SSC32Protocol {
 	 * @return the SSC32 command
 	 */
 	public static String buildParkingCommand(int t) {
-		return "#0P1500#1P2020#2P2020#3P750T" + t;
+		int[] p = PARKING;
+		return "#0P" + p[0] + "#1P" + p[1] + "#2P" + p[2] + "#3P" + p[3] + "T" + t;
 	}
 
 	/**
