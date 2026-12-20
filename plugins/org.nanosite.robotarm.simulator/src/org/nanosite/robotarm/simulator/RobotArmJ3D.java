@@ -81,6 +81,9 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 	private double gripStart, gripTarget;
 	private int gi = 0, gn = 0;
 
+	// cubes which can be grabbed by the gripper
+	private final SimCubes cubes = new SimCubes();
+
 	/** If false, move() and delay() return immediately (when running in parallel to the real arm). */
 	private final boolean blocking;
 
@@ -124,6 +127,8 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 					gi = Math.min(gi + DT, gn);
 					setGripOpen(gripStart + (gripTarget - gripStart) * gi / (double)gn);
 				}
+				if (cubes.isHolding())
+					cubes.update(gripperTransform());
 			}
 		};
 		timer.schedule(task, DT, DT); 
@@ -155,12 +160,60 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 
 	@Override
 	public boolean grab(int openMM) {
+		double target = Math.max(0, Math.min(GeometryAL5D.gripOpenMM, openMM));
+		if (target < SimCubes.SIZE && !cubes.isHolding())
+			cubes.grab(gripperTransform());
+		else if (target > SimCubes.SIZE && cubes.isHolding())
+			cubes.release();
+		// the jaws stop at the cube
+		if (cubes.isHolding())
+			target = Math.max(target, SimCubes.SIZE);
+
 		gripStart = gripOpen;
-		gripTarget = Math.max(0, Math.min(GeometryAL5D.gripOpenMM, openMM));
+		gripTarget = target;
 		gi = 0;
 		gn = GRAB_TIME;
 		delay(GRAB_TIME);
 		return true;
+	}
+
+	/**
+	 * Add a cube (axis-aligned) with its center at the given robot coordinates (mm).
+	 */
+	public void addCube(double x, double y, double z) {
+		cubes.add(x, y, z);
+	}
+
+	/**
+	 * Pose of the gripper center in scene coordinates, following the same chain of
+	 * transforms as the scene graph (see createSceneGraph and attachSegment).
+	 */
+	private Transform3D gripperTransform() {
+		Transform3D t = rotation(2, angleBase);
+		t.mul(translationY(GeometryAL5D.BASE_HEIGHT));
+		t.mul(rotation(3, angleHumerus));
+		t.mul(translationY(GeometryAL5D.HUMERUS_LENGTH));
+		t.mul(rotation(3, angleUlna));
+		t.mul(translationY(GeometryAL5D.ULNA_LENGTH));
+		t.mul(rotation(3, angleHand));
+		t.mul(translationY(GeometryAL5D.HAND_LENGTH));
+		t.mul(rotation(2, angleWrist));
+		return t;
+	}
+
+	private static Transform3D rotation(int dim, double aDeg) {
+		Transform3D t = new Transform3D();
+		if (dim == 2)
+			t.rotY(Math.toRadians(aDeg));
+		else
+			t.rotZ(Math.toRadians(aDeg));
+		return t;
+	}
+
+	private static Transform3D translationY(float y) {
+		Transform3D t = new Transform3D();
+		t.setTranslation(new Vector3f(0.0f, y, 0.0f));
+		return t;
 	}
 
 	private void setGripOpen(double openMM) {
@@ -313,13 +366,9 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 		tgBase.addChild(rotateBase);
 		tgAll.addChild(tgBase);
 		
-		// add ground plane
-//		TransformGroup tgPlane = new TransformGroup();
-		tgAll.addChild(createGroundPlane());
-		
-		// add pole for orientation and debugging
-//		TransformGroup tgPole = new TransformGroup();
-		tgAll.addChild(createPole(120.f, GeometryAL5D.BASE_HEIGHT));
+		// add board with coordinate grid, and the cubes
+		tgAll.addChild(SimBoard.create());
+		tgAll.addChild(cubes.getNode());
 		
 		// scale and move whole scene
 		Transform3D tScale = new Transform3D();
@@ -408,36 +457,6 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 
 		Transform3D t = new Transform3D();
 		t.setTranslation(new Vector3f(0.0f, height/2, 0.0f));
-		tg.setTransform(t);
-
-		return tg;
-	}
-	
-	private Node createGroundPlane() {
-		TransformGroup tg = new TransformGroup();
-
-		Appearance ap = new Appearance();
-		ap.setMaterial(new Material(white, black, white, black, 1.0f));
-		   
-		tg.addChild(new Box(400.0f, 0.1f, 300.0f, ap));
-
-		Transform3D t = new Transform3D();
-		t.setTranslation(new Vector3f(-100.0f, 0.0f, 0.0f));
-		tg.setTransform(t);
-
-		return tg;
-	}
-	
-	private Node createPole(float x, float height) {
-		TransformGroup tg = new TransformGroup();
-
-		Appearance ap = new Appearance();
-		ap.setMaterial(new Material(green, black, green, black, 1.0f));
-		   
-		tg.addChild(new Cylinder(2.0f, height, ap));
-
-		Transform3D t = new Transform3D();
-		t.setTranslation(new Vector3f(-x, height/2, 0.0f));
 		tg.setTransform(t);
 
 		return tg;

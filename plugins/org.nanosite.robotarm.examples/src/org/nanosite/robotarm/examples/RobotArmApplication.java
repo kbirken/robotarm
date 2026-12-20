@@ -12,7 +12,9 @@ import org.nanosite.robotarm.controller.RobotArmPhysical;
 import org.nanosite.robotarm.controller.SSC32;
 import org.nanosite.robotarm.controller.SSC32Simu;
 import org.nanosite.robotarm.controller.SerialConnection;
+import org.nanosite.robotarm.simulator.RobotArmJ3D;
 import org.nanosite.robotarm.simulator.RobotArmSimulator;
+import org.nanosite.robotarm.simulator.SimCubes;
 
 
 public class RobotArmApplication {
@@ -37,7 +39,11 @@ public class RobotArmApplication {
 		DirectControlDispatcher dispatcher = new DirectControlDispatcher();
 		if (useSimu) {
 			// with the real arm, the simulation must not block: the arm provides the timing
-			dispatcher.addClient(new RobotArmSimulator().init(! useArm));
+			RobotArmJ3D simArm = new RobotArmSimulator().init(! useArm);
+			// initial tower of the CubeTower demo: three cubes at the left position
+			for (int h = 0; h < 3; h++)
+				simArm.addCube(132, 94, SimCubes.SIZE / 2 + h * SimCubes.SIZE);
+			dispatcher.addClient(simArm);
 		}
 		if (useArm) {
 			ISerialConnection serial = new SerialConnection("/dev/cu.usbserial-FTF7AJ8S");
