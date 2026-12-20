@@ -3,7 +3,7 @@
 # Usage: ./run.sh [main class] [args...]
 #   main class defaults to org.nanosite.robotarm.examples.RobotArmApplication;
 #   arguments without a dot are passed to the default main class, e.g.
-#   ./run.sh direct | ./run.sh simu | ./run.sh both
+#   ./run.sh direct | ./run.sh simu | ./run.sh both | ./run.sh both first
 set -e
 cd "$(dirname "$0")"
 MAIN=org.nanosite.robotarm.examples.RobotArmApplication

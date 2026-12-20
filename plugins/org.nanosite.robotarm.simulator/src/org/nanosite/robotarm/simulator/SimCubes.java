@@ -28,7 +28,7 @@ import org.jogamp.vecmath.Vector3f;
 public class SimCubes {
 
 	/** Edge length of a cube (mm). */
-	public static final double SIZE = 23.0;
+	public static final double SIZE = 20.0;
 
 	/** Maximum distance between gripper center and cube center for grabbing a cube (mm). */
 	private static final double GRAB_TOLERANCE = 10.0;
@@ -38,7 +38,7 @@ public class SimCubes {
 	private static final Color3f BLACK = new Color3f(0.0f, 0.0f, 0.0f);
 
 	/** Pip radius and distance of the outer pips from the face center (mm). */
-	private static final float PIP_RADIUS = 2.0f, PIP_OFFSET = 6.0f;
+	private static final float PIP_RADIUS = 1.7f, PIP_OFFSET = 5.2f;
 
 	/** Same random orientations of the dice on every run. */
 	private final Random random = new Random(42);

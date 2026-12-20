@@ -26,9 +26,10 @@ import org.jogamp.vecmath.Vector3f;
  */
 public class SimBoard {
 
-	// board extents in robot coordinates (mm), estimated from photos
-	public static final float X_MIN = -260.0f, X_MAX = 160.0f;
-	public static final float Y_MIN = -115.0f, Y_MAX = 115.0f;
+	// board extents in robot coordinates (mm); front, left and right edge measured 2026-12-20,
+	// back edge estimated from photos
+	public static final float X_MIN = -260.0f, X_MAX = 145.5f;
+	public static final float Y_MIN = -100.5f, Y_MAX = 93.5f;
 
 	/** Board thickness: one cube. */
 	public static final float THICKNESS = (float)SimCubes.SIZE;

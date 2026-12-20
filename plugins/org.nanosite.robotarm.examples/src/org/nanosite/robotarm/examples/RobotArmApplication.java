@@ -48,7 +48,7 @@ public class RobotArmApplication {
 					PhysicalMapper.toGripOpenMM(SSC32Protocol.PRE_PARKING[4]));
 			// initial tower of the CubeTower demo: three cubes at the left position
 			for (int h = 0; h < 3; h++)
-				simArm.addCube(132, 94, SimCubes.SIZE / 2 + h * SimCubes.SIZE);
+				simArm.addCube(CubeTower.LEFT[0], CubeTower.LEFT[1], SimCubes.SIZE / 2 + h * SimCubes.SIZE);
 			dispatcher.addClient(simArm);
 		}
 		if (useArm) {
@@ -79,7 +79,11 @@ public class RobotArmApplication {
 		// smooth motion needs hardly any settle time after movements
 		CubeTower ctrl = new CubeTower(robot, strategy instanceof DirectMotion ? 1.0 : 0.2);
 //		PlaymobilStopMotion ctrl = new PlaymobilStopMotion(robot);
-		ctrl.run();
+		ctrl.setTeachMode(opts.contains("teach"));
+		if (opts.contains("first"))
+			ctrl.runFirstStep();
+		else
+			ctrl.run();
 
 		robot.shutdown();
 

@@ -24,8 +24,12 @@ public class CollisionCheck {
 	/** How far the gripper fingers reach beyond the gripper center (mm, estimated). */
 	public static final double GRIPPER_TIP_EXTENSION = 5.0;
 
-	/** Lowest allowed height of any arm point (mm, board surface = 0). */
-	public static final double MIN_Z = 0.0;
+	/**
+	 * Lowest allowed height of any arm point (mm, board surface = 0). The kinematic model is up to
+	 * about 10 mm higher than the real arm (seen at the right tower with a cube in the gripper),
+	 * hence the default of -10. Can be changed with -Drobot.minZ=... (e.g. lower for teaching).
+	 */
+	public static final double MIN_Z = Double.parseDouble(System.getProperty("robot.minZ", "-10"));
 
 	/** Safety distance to the base cylinder (mm). */
 	public static final double BASE_MARGIN = 10.0;

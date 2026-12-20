@@ -18,9 +18,27 @@ public class CubeTower {
 		this.settleFactor = settleFactor;
 	}
 
+	/** If set, the demo stops at each grip and release position to let the user correct it. */
+	private TeachDialog teach = null;
+
+	public void setTeachMode(boolean on) {
+		teach = on ? new TeachDialog(robot) : null;
+	}
+
 	/** Pause to let the arm settle after a movement, scaled by settleFactor. */
 	private void settle(int millisec) {
 		robot.delay((int)Math.round(millisec * settleFactor));
+	}
+
+	/** Only the first step: take the top cube from the left tower and put it on the right position. */
+	public void runFirstStep() {
+		robot.delay(500);
+		toNeutral();
+		robot.grab(20);
+		if (! fetch(left, 3, true)) return;
+		if (! fetch(right, 1, false)) return;
+		robot.grab(grabOpen);
+		toNeutral();
 	}
 
 	public void run() {
@@ -55,7 +73,7 @@ public class CubeTower {
 
 		
 		//		show();
-//		if (! fetch(middle, 1, false)) return;
+//		if (! fetch(middle, 1, false)) return;	// middle position removed
 		
 //		if (! fetchLeft(1, true)) return;
 //		if (! fetchRight(2, false)) return;
@@ -75,48 +93,90 @@ public class CubeTower {
 	}
 
 
+	/** Edge length of the cubes (mm). */
+	public static final double CUBE_SIZE = 20.0;
+
+	// tower positions: center of the lowest cube, 5 mm from the board edges (measured 2026-12-20:
+	// front edge x=145.5, left edge y=93.5, right edge y=-100.5); the wrist rotation
+	// compensates the base rotation, so that the jaws are parallel to the board edges
 	// x, y, z, rot, aa
-	final int[] left =		{ 132, 94, 10,	-28, 90 };
-	final int[] middle =	{ 142, 0, 12,		0, 90 };
-	final int[] right =		{ 130, -83, 8,	28, 90 };
+	// tower positions: center of the lowest cube, 5 mm from the board edges (measured 2026-12-20:
+	// front edge x=145.5, left edge y=93.5, right edge y=-100.5); used for the simulation and PositionUI
+	// x, y, z, rot, aa
+	public static final double[] LEFT =	{ 130.5, 78.5, CUBE_SIZE / 2,	-32, 93 };
+	public static final double[] RIGHT =	{ 130.5, -85.5, CUBE_SIZE / 2,	28, 91 };
 
-	// per-height corrections {dx, dy} for h=1..3
-	final int[][] leftCorr =	{ {0, 0}, {2, 0}, {4, 0} };
-	final int[][] middleCorr =	{ {0, 0}, {0, 0}, {0, 0} };
-	final int[][] rightCorr =	{ {0, 0}, {3, 0}, {6, 0} };
+	// Taught grip points {x, y, z, rot, aa} for h=1..3, found with PositionUI (2026-12-20).
+	// The real arm does not move exactly vertically in model coordinates, so the grip points differ
+	// from the geometric tower position; h=2 is interpolated.
+	final double[][] leftGrip = {
+		{ 130.5, 78.5, 10, -32, 93 },
+		{ 129.0, 78.5, 23, -33, 93 },
+		{ 127.5, 78.5, 36, -34, 93 },	// taught in teach mode, lowered by 8 mm (camera: jaws held only the upper half)
+	};
+	final double[][] rightGrip = {
+		{ 113.5, -79.5, 0.5, 28, 92 },	// taught in teach mode, then 3 mm back and 1.5 mm up (camera)
+		{ 122.0, -83.5, 24.5, 28, 91.5 },
+		{ 127.5, -87.5, 50, 28, 91 },
+	};
 
-	final int zHigh = 50;
+	// offset {dx, dy} of the point zHigh above a grip point, which is physically above the tower
+	final double[] leftAboveOffset = { 9, 7 };
+	final double[] rightAboveOffset = { 10, -7 };
+
+	final double zHigh = 50;
+
+	/** Pause before releasing a cube, so that the arm has stopped swinging (ms). */
+	final int releasePause = 800;
+
+	/** Height above the grip point when releasing a cube (mm). */
+	final double releaseHeight = 0;
 
 	final int grabOpen = 31;	// fully open, more clearance around the cube
+	// slightly less than the cube size; same value as used for teaching the positions with PositionUI
 	final int grabClosed = 16;
-	
-	final int dCube = 23;
-	
-	private boolean fetch(int[] pos, int h, boolean fetch) {
-		int[] corr = (pos == left ? leftCorr : pos == right ? rightCorr : middleCorr)[h-1];
-		int x = pos[0] + corr[0];
-		int y = pos[1] + corr[1];
-		int z = pos[2] + (h-1)*dCube;
-		if (!fetch) z = z + 3;
 
-		if (! robot.move(x, y, z+zHigh, pos[4], pos[3], 1000)) return false;
+	final double[] left = LEFT;
+	final double[] right = RIGHT;
+
+	private boolean fetch(double[] tower, int h, boolean fetch) {
+		double[] g = (tower == left ? leftGrip : rightGrip)[h-1];
+		double[] off = tower == left ? leftAboveOffset : rightAboveOffset;
+		double x = g[0], y = g[1], z = g[2];
+		if (!fetch) z = z + releaseHeight;
+		double rot = g[3], aa = g[4];
+
+		// above the tower
+		if (! robot.move(x + off[0], y + off[1], z+zHigh, aa, rot, 1000)) return false;
 		settle(1000);
 
 		if (fetch)
 			robot.grab(grabOpen);
 
-		if (! robot.move(x, y, z, pos[4], pos[3], 500)) return false;
+		// lower slowly, the arm swings less
+		if (! robot.move(x, y, z, aa, rot, 800)) return false;
 		settle(1000);
 		
 		System.out.println("*** at h=" + h + "\n");
+
+		if (teach != null) {
+			String what = (fetch ? "Greifen " : "Ablegen ") + (tower == left ? "links" : "rechts") + " h" + h;
+			double[] p = teach.adjust(what, new double[] { x, y, z, aa, rot });
+			x = p[0];
+			y = p[1];
+			z = p[2];
+		}
 		
-		if (fetch)
+		if (fetch) {
 			robot.grab(grabClosed);
-		else
+		} else {
+			// let the arm come to rest before releasing the cube
+			robot.delay(releasePause);
 			robot.grab(grabOpen);
+		}
 		settle(500);
 
-		if (! robot.move(x, y, z+zHigh, pos[4], pos[3], 1000)) return false;
+		if (! robot.move(x + off[0], y + off[1], z+zHigh, aa, rot, 1000)) return false;
 		settle(2000);
 
 		return true;
