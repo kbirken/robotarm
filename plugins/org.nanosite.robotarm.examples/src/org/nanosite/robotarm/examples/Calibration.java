@@ -6,11 +6,12 @@ import org.nanosite.robotarm.common.ICalibration;
 public class Calibration implements ICalibration {
 
 	// to calibrate these numbers, use the calibration section in RobotArmApplication
-	private final static Channel CH0 = new Channel(455.0 / 45.0, 1500.0, 800, 2200); 
+	// offset corrected 2026-12-20: both towers were found rotated by 2.65 deg with PositionUI
+	private final static Channel CH0 = new Channel(455.0 / 45.0, 1473.0, 800, 2200); 
 	// CH1..CH3 re-measured 2026-12-20 with JogUI (pose 1: humerus up, ulna horizontal, hand down;
-	// pose 2: humerus 45.5 deg back, ulna horizontal, hand horizontal or down)
-	private final static Channel CH1 = new Channel(345.0 / 45.0, 1486.0, 850, 2100); 
-	private final static Channel CH2 = new Channel(376.0 / 45.5, 1465.0, 820, 2100); 
+	// pose 2: humerus 45 deg back (spirit level), ulna horizontal, hand horizontal or down)
+	private final static Channel CH1 = new Channel(389.0 / 45.0, 1486.0, 850, 2100); 
+	private final static Channel CH2 = new Channel(412.0 / 45.0, 1465.0, 820, 2100); 
 	private final static Channel CH3 = new Channel(923.0 / 90.0, 1600.0, 500, 2500); 
 	private final static Channel CH5 = new Channel(480.0 / 45.0, 1475.0, 500, 2500); 
 
