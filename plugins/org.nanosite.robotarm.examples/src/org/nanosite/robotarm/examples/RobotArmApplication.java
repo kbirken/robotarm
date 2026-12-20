@@ -52,7 +52,7 @@ public class RobotArmApplication {
 
 		// motion strategy: first argument "direct" (original behavior) or "smooth" (default)
 		String motion = args.length > 0 ? args[0] : "smooth";
-		IMotionStrategy strategy = motion.equals("direct") ? new DirectMotion() : new SmoothArcMotion();
+		IMotionStrategy strategy = motion.equals("direct") ? new DirectMotion() : new SmoothArcMotion(20, 0.3);
 		System.out.println("Motion strategy: " + strategy.getClass().getSimpleName());
 		robot.setMotionStrategy(strategy);
 		
@@ -60,7 +60,6 @@ public class RobotArmApplication {
 //		calibrate(3, robotPhys);
 //		test1(robotPhys);
 		
-		robot.delay(2000);
 //		Calibrator ctrl = new Calibrator(robot);
 //		DominoTurm ctrl = new DominoTurm(robot);
 //		SelfProgrammer ctrl = new SelfProgrammer(robot);

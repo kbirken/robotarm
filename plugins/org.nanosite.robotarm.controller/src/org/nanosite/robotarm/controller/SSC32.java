@@ -62,7 +62,7 @@ public class SSC32 implements ISSC32 {
 
 	@Override
 	public boolean grab(int ch) {
-		int t = 500;
+		int t = 250;
 		String cmd = SSC32Protocol.buildGrabCommand(ch, t);
 		if (! conn.send(cmd))
 			return false;

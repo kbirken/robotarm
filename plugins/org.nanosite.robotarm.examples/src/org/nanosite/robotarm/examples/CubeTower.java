@@ -25,7 +25,7 @@ public class CubeTower {
 
 	public void run() {
 //while(true) {
-		robot.delay(2000);
+		robot.delay(500);
 		
 		toNeutral();
 		robot.grab(20);
@@ -69,7 +69,7 @@ public class CubeTower {
 //		robot.grip(7);
 //		System.out.println("Tool grabbed.");
 		toNeutral();
-		robot.delay(3000);
+		robot.delay(500);
 //}
 
 	}
@@ -87,7 +87,7 @@ public class CubeTower {
 
 	final int zHigh = 50;
 
-	final int grabOpen = 28;
+	final int grabOpen = 31;	// fully open, more clearance around the cube
 	final int grabClosed = 16;
 	
 	final int dCube = 23;
