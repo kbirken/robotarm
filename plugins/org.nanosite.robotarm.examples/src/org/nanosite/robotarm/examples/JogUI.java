@@ -12,6 +12,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
+import org.nanosite.robotarm.common.GeometryAL5D;
 import org.nanosite.robotarm.controller.PhysicalMapper;
 import org.nanosite.robotarm.controller.SSC32Protocol;
 import org.nanosite.robotarm.controller.SerialConnection;
@@ -79,9 +80,13 @@ public class JogUI {
 		f.setVisible(true);
 	}
 
-	/** Channel values 0..5 for joint angles; the gripper keeps the parking value. */
+	/**
+	 * Channel values 0..5 for a calibration pose; the gripper keeps the parking value.
+	 * Ulna and hand angles are given relative to the forearm tube, which is what can be checked by eye.
+	 */
 	private int[] pulses(double base, double humerus, double ulna, double hand, double rot) {
-		List<Integer> m = mapper.move(base, humerus, ulna, hand, rot);
+		double t = GeometryAL5D.ULNA_TUBE_ANGLE;
+		List<Integer> m = mapper.move(base, humerus, ulna + t, hand - t, rot);
 		return new int[] { m.get(0), m.get(1), m.get(2), m.get(3), SSC32Protocol.PARKING[4], m.get(4) };
 	}
 

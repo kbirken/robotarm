@@ -1,5 +1,6 @@
 package org.nanosite.robotarm.examples;
 
+import org.nanosite.robotarm.common.GeometryAL5D;
 import org.nanosite.robotarm.common.IRobotArmDirectControl;
 import org.nanosite.robotarm.controller.SerialConnection;
 
@@ -9,7 +10,7 @@ import org.nanosite.robotarm.controller.SerialConnection;
  */
 public class CalibrationPose {
 
-	// base, humerus, ulna, hand, rot
+	// base, humerus, ulna, hand, rot; "ulna" is the forearm tube here, which is what can be checked by eye
 	private static final double[][] POSES = {
 		{ 0,  0,   0, -90, 0 },	// 1: humerus straight up, ulna parallel to ground, hand straight down
 		{ 0, 45, -45, -90, 0 },	// 2: humerus 45 deg backwards, ulna parallel to ground, hand straight down
@@ -28,7 +29,8 @@ public class CalibrationPose {
 		}
 		IRobotArmDirectControl robot = RobotArmApplication.createRobotArmPhysical(serial, true);
 		System.out.println("Calibration pose " + step);
-		robot.move(p[0], p[1], p[2], p[3], p[4], 2000);
+		double t = GeometryAL5D.ULNA_TUBE_ANGLE;
+		robot.move(p[0], p[1], p[2] + t, p[3] - t, p[4], 2000);
 		// close port only; the SSC32 keeps holding the pose
 		serial.close();
 	}

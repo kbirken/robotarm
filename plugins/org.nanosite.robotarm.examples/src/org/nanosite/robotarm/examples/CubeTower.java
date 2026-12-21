@@ -109,20 +109,23 @@ public class CubeTower {
 	// Taught grip points {x, y, z, rot, aa} for h=1..3, found with PositionUI (2026-12-20).
 	// The real arm does not move exactly vertically in model coordinates, so the grip points differ
 	// from the geometric tower position; h=2 is interpolated.
+	// Converted by calculation on 2026-12-21 for GeometryAL5D.ULNA_TUBE_ANGLE = 2.5, so that the arm
+	// reaches the same physical points as when taught (old values in comments); to be taught again.
 	final double[][] leftGrip = {
-		{ 130.5, 78.5, 10, -32, 93 },
-		{ 129.0, 78.5, 23, -33, 93 },
-		{ 127.5, 78.5, 36, -34, 93 },	// taught in teach mode, lowered by 8 mm (camera: jaws held only the upper half)
+		{ 134.2, 80.7, 16.9, -32, 93 },	// was 130.5, 78.5, 10
+		{ 132.2, 80.5, 30.3, -33, 93 },	// was 129.0, 78.5, 23
+		{ 130.2, 80.2, 43.5, -34, 93 },	// was 127.5, 78.5, 36; taught in teach mode, lowered by 8 mm (camera: jaws held only the upper half)
 	};
 	final double[][] rightGrip = {
-		{ 113.5, -79.5, 0.5, 28, 92 },	// taught in teach mode, then 3 mm back and 1.5 mm up (camera)
-		{ 122.0, -83.5, 24.5, 28, 91.5 },
-		{ 127.5, -87.5, 50, 28, 91 },
+		{ 117.4, -82.2, 7.1, 28, 92 },	// was 113.5, -79.5, 0.5; taught in teach mode, then 3 mm back and 1.5 mm up (camera)
+		{ 125.0, -85.6, 31.8, 28, 91.5 },	// was 122.0, -83.5, 24.5
+		{ 129.6, -88.9, 57.8, 28, 91 },	// was 127.5, -87.5, 50
 	};
 
 	// offset {dx, dy} of the point zHigh above a grip point, which is physically above the tower
-	final double[] leftAboveOffset = { 9, 7 };
-	final double[] rightAboveOffset = { 10, -7 };
+	// (converted like the grip points, was { 9, 7 } and { 10, -7 })
+	final double[] leftAboveOffset = { 7, 6 };
+	final double[] rightAboveOffset = { 8, -6 };
 
 	final double zHigh = 50;
 

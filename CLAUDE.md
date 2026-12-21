@@ -34,14 +34,18 @@ Values in `GeometryAL5D`: humerus 146.05 mm, ulna 187.325 mm, hand 103 mm, base 
   - The Robotics Toolbox model rotates the forearm mesh by 0.0427 rad (2.45 degrees) against the
     axis line, and the hand mesh by the complement. That the mesh follows the tube is an inference.
   - A direct measurement is not possible: axes and tube lie in different planes.
-- **Consequence for the calibration (open, not corrected yet).** The inverse kinematics only knows
-  the axis line, but the calibration poses set "tube horizontal" as ulna angle 0. With the tube
-  horizontal the axis line rises towards the wrist by about 8 mm. The wrist is therefore always
-  about 8 mm off the computed point, perpendicular to the forearm on the tube side: when gripping
-  on the board about 7 mm too high and 4 mm too far out. The hand angle is not affected, because
-  the hand was set vertical or horizontal in the same poses.
-- **Correction, when done:** shift the ulna zero by this angle and the hand zero by the opposite
-  amount in `Calibration`; the taught grip points in `CubeTower` then have to be taught again.
+- **Why it matters.** The inverse kinematics only knows the axis line, but the calibration poses
+  set "tube horizontal" as ulna angle 0. With the tube horizontal the axis line rises towards the
+  wrist by about 8 mm. Uncorrected, the wrist is about 8 mm off the computed point, perpendicular
+  to the forearm on the tube side (on the board about 7 mm too high and 4 mm too far out).
+  The hand angle is not affected, because the hand was calibrated in the same poses.
+- **Correction (2026-12-21, not yet checked on the real arm).** `GeometryAL5D.ULNA_TUBE_ANGLE = 2.5`;
+  `PhysicalMapper` subtracts it from the ulna angle and adds it to the hand angle, `toAngles` does
+  the reverse. Inverse kinematics and simulator are unchanged (they use the axis line).
+  Calibration poses (`JogUI`, `CalibrationPose`) are given relative to the tube.
+  To check on the arm: at the same coordinates the gripper must now be lower than before, not higher.
+- The grip points in `CubeTower` were converted by calculation so that the servo values stay the
+  same (checked: within 1 pulse unit, points above the towers within 4); they are to be taught again.
 - The code from 2015 never contained this offset; it only appears in the original paper sketch
   of the kinematics (`docs/Skizze2015_EbeneXZ.jpg`).
 - Photos taken with a phone carry the location in their metadata; remove it before committing.

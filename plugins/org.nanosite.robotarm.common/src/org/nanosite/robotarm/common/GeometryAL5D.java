@@ -20,6 +20,14 @@ public class GeometryAL5D {
 	// elbow-to-wrist (7.375")
 	public final static float ULNA_LENGTH = 187.325f;
 
+	/**
+	 * Angle (degrees) between the silver forearm tube and the line from the elbow axis to
+	 * the wrist axis: with the tube horizontal, this line rises towards the wrist.
+	 * The ulna and hand servos are calibrated relative to the tube.
+	 * Estimated (side photo: 2.7, third-party model: 2.45), not measured.
+	 */
+	public final static double ULNA_TUBE_ANGLE = 2.5;
+
 	// hand, incl. heavy-duty wrist rotate (3.94", wrist to middle of gripper)
 	public final static float HAND_LENGTH = 103.0f;
 	

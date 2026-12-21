@@ -16,14 +16,19 @@ public class PhysicalMapper {
 		this.cal = calibration;
 	}
 
+	/**
+	 * Compute channel values from joint angles. The angles of ulna and hand refer to the line
+	 * between the joint axes; the servos are calibrated relative to the forearm tube,
+	 * see {@link GeometryAL5D#ULNA_TUBE_ANGLE}.
+	 */
 	public List<Integer> move(double base, double humerus, double ulna, double hand, double rot) {
 		double a = base;
 		double b = humerus;
-		double c = ulna;
-		double d = hand;
+		double c = ulna - GeometryAL5D.ULNA_TUBE_ANGLE;
+		double d = hand + GeometryAL5D.ULNA_TUBE_ANGLE;
 
 		// some basic geometric checks
-		if (b+c < -50) {
+		if (humerus+ulna < -50) {
 			System.err.println("WARNING: b/c overrun!");
 			return null;
 		}
@@ -62,8 +67,8 @@ public class PhysicalMapper {
 		return new double[] {
 			unmap(ch[0], cal.getCh0()),
 			-unmap(ch[1], cal.getCh1()),
-			unmap(ch[2], cal.getCh2()),
-			-unmap(ch[3], cal.getCh3()),
+			unmap(ch[2], cal.getCh2()) + GeometryAL5D.ULNA_TUBE_ANGLE,
+			-unmap(ch[3], cal.getCh3()) - GeometryAL5D.ULNA_TUBE_ANGLE,
 			-unmap(ch[5], cal.getCh5())
 		};
 	}
