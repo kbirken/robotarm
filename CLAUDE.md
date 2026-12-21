@@ -42,7 +42,9 @@ Values in `GeometryAL5D`: humerus 146.05 mm, ulna 187.325 mm, hand 103 mm, base 
   the hand was set vertical or horizontal in the same poses.
 - **Correction, when done:** shift the ulna zero by this angle and the hand zero by the opposite
   amount in `Calibration`; the taught grip points in `CubeTower` then have to be taught again.
-- The code from 2015 never contained this offset; it only appears in the original paper sketch.
+- The code from 2015 never contained this offset; it only appears in the original paper sketch
+  of the kinematics (`docs/Skizze2015_EbeneXZ.jpg`).
+- Photos taken with a phone carry the location in their metadata; remove it before committing.
 - Further deviations seen on the real arm: it sags at long reach (up to about 15 mm at 220 mm),
   and positions near the board corners were 10 to 18 mm off the model.
 
