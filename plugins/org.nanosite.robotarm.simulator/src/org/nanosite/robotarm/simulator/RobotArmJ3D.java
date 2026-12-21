@@ -189,6 +189,15 @@ public class RobotArmJ3D implements IRobotArmDirectControl {
 	}
 
 	/**
+	 * Add a cube standing on the board with the given faces on top, in front (robot x+) and on
+	 * the right (robot y-), and a rotation about the vertical axis (degrees, counter-clockwise
+	 * seen from above).
+	 */
+	public void addCube(double x, double y, int top, int front, int right, double yawDeg) {
+		cubes.add(x, y, top, front, right, yawDeg);
+	}
+
+	/**
 	 * Pose of the gripper center in scene coordinates, following the same chain of
 	 * transforms as the scene graph (see createSceneGraph and attachSegment).
 	 */

@@ -80,7 +80,7 @@ public class SimCubes {
 	public synchronized void add(double x, double y, double z) {
 		TransformGroup tg = new TransformGroup();
 		tg.setCapability(TransformGroup.ALLOW_TRANSFORM_WRITE);
-		tg.addChild(createDie());
+		tg.addChild(createDie(false));
 
 		// random face up and a slight twist, like real stacked dice
 		Cube c = new Cube(tg);
@@ -100,8 +100,79 @@ public class SimCubes {
 		root.addChild(bg);
 	}
 
-	/** A wooden die with black pips; opposite faces add up to seven. */
-	private static Node createDie() {
+	/**
+	 * Add a cube standing on the board with a defined orientation.
+	 *
+	 * @param x, y    center in robot coordinates (mm)
+	 * @param top     number of pips on the top face (1..6)
+	 * @param front   number of pips on the face pointing forward (robot x+), not top or its opposite
+	 * @param right   number of pips on the face pointing to the right (robot y-); real dice come in
+	 *                two mirrored variants, this selects the matching one
+	 * @param yawDeg  rotation about the vertical axis, counter-clockwise seen from above
+	 */
+	public synchronized void add(double x, double y, int top, int front, int right, double yawDeg) {
+		if (top == front || top + front == 7)
+			throw new IllegalArgumentException("front face must be a side face: top=" + top + ", front=" + front);
+		// the face on the left (robot y+) has the normal top x front; pick the die variant where
+		// its opposite face shows the requested number
+		boolean mirrored = false;
+		Vector3d t = faceNormal(top, mirrored), f = faceNormal(front, mirrored), s = new Vector3d();
+		s.cross(t, f);
+		Vector3d r = faceNormal(right, mirrored);
+		r.add(s);
+		if (r.length() > 1e-6) {
+			mirrored = true;
+			t = faceNormal(top, mirrored);
+			f = faceNormal(front, mirrored);
+			s.cross(t, f);
+			r = faceNormal(right, mirrored);
+			r.add(s);
+			if (r.length() > 1e-6)
+				throw new IllegalArgumentException("no die has top=" + top + ", front=" + front + ", right=" + right);
+		}
+		// rotation mapping the die's top normal onto scene +Y and its front normal onto scene -X
+		Vector3d up = new Vector3d(0, 1, 0), fwd = new Vector3d(-1, 0, 0), side = new Vector3d();
+		side.cross(up, fwd);
+		Matrix3d from = new Matrix3d(t.x, t.y, t.z, f.x, f.y, f.z, s.x, s.y, s.z);
+		Matrix3d rot = new Matrix3d(up.x, fwd.x, side.x, up.y, fwd.y, side.y, up.z, fwd.z, side.z);
+		rot.mul(from);
+		Matrix3d yaw = new Matrix3d();
+		yaw.rotY(Math.toRadians(yawDeg));
+		yaw.mul(rot);
+
+		TransformGroup tg = new TransformGroup();
+		tg.setCapability(TransformGroup.ALLOW_TRANSFORM_WRITE);
+		tg.addChild(createDie(mirrored));
+		Cube c = new Cube(tg);
+		c.pose.set(yaw, new Vector3d(-x, SIZE / 2, y), 1.0);
+		tg.setTransform(c.pose);
+		cubes.add(c);
+
+		BranchGroup bg = new BranchGroup();
+		bg.addChild(tg);
+		root.addChild(bg);
+	}
+
+	/** Normal of the face with n pips in the die's own coordinates (see createDie). */
+	private static Vector3d faceNormal(int n, boolean mirrored) {
+		if (mirrored && (n == 3 || n == 4))
+			n = 7 - n;
+		switch (n) {
+		case 1: return new Vector3d(0, 1, 0);
+		case 6: return new Vector3d(0, -1, 0);
+		case 2: return new Vector3d(1, 0, 0);
+		case 5: return new Vector3d(-1, 0, 0);
+		case 3: return new Vector3d(0, 0, 1);
+		case 4: return new Vector3d(0, 0, -1);
+		default: throw new IllegalArgumentException("no such face: " + n);
+		}
+	}
+
+	/**
+	 * A wooden die with black pips; opposite faces add up to seven. The mirrored variant has
+	 * the faces 3 and 4 swapped (dice exist in both variants).
+	 */
+	private static Node createDie(boolean mirrored) {
 		TransformGroup die = new TransformGroup();
 		float h = (float)(SIZE / 2);
 
@@ -117,8 +188,8 @@ public class SimCubes {
 		addFace(die, pip, 6, 'x', 180);
 		addFace(die, pip, 2, 'z', -90);
 		addFace(die, pip, 5, 'z', 90);
-		addFace(die, pip, 3, 'x', 90);
-		addFace(die, pip, 4, 'x', -90);
+		addFace(die, pip, mirrored ? 4 : 3, 'x', 90);
+		addFace(die, pip, mirrored ? 3 : 4, 'x', -90);
 		return die;
 	}
 
